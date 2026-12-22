@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Dialed</title>
+<meta name="description" content="Dialed — a daily game. Guess where the world lands on a 0–100% dial. New puzzle every day.">
+<meta property="og:title" content="Dialed — the daily dial guessing game">
+<meta property="og:description" content="Guess where the world lands. New puzzle daily.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<style>
+  :root{
+    --bg:#faf9f6; --card:#ffffff; --ink:#1b1b1a; --muted:#6b6b66;
+    --line:#e7e5df; --accent:#5b52c4; --accent-soft:#efedfc;
+    --good:#1d9e75; --ok:#ef9f27; --low:#d85a30; --track:#e3e1db;
+    --shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.06);
+  }
+  [data-theme="dark"]{
+    --bg:#121212; --card:#1c1c1c; --ink:#ededeb; --muted:#9a9a93;
+    --line:#2e2e2c; --accent:#9a90f0; --accent-soft:#272450;
+    --good:#4fc79f; --ok:#f0b85a; --low:#e67a52; --track:#2e2e2c;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.4);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.5;min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    transition:background .25s ease,color .25s ease;
+    -webkit-font-smoothing:antialiased;
+  }
+  header{width:100%;max-width:600px;display:flex;align-items:center;justify-content:space-between;padding:20px 20px 8px}
+  .brand{display:flex;align-items:baseline;gap:10px}
+  .brand h1{font-size:26px;font-weight:600;margin:0;letter-spacing:-.02em}
+  .brand .dot{color:var(--accent)}
+  .brand span{font-size:13px;color:var(--muted)}
+  .theme-btn{
+    border:1px solid var(--line);background:var(--card);color:var(--ink);
+    width:38px;height:38px;border-radius:10px;cursor:pointer;font-size:16px;
+    display:flex;align-items:center;justify-content:center;transition:background .2s,border-color .2s;
+  }
+  .theme-btn:hover{border-color:var(--accent)}
+  main{width:100%;max-width:600px;padding:12px 20px 48px;flex:1}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:18px;
+    box-shadow:var(--shadow);padding:26px 24px;transition:background .25s ease,border-color .25s ease;
+  }
+  .dots{display:flex;gap:8px;justify-content:center;margin-bottom:18px}
+  .dots i{width:9px;height:9px;border-radius:50%;background:var(--track);transition:background .3s}
+  .dots i.cur{background:var(--accent)}
+  .dots i.good{background:var(--good)} .dots i.ok{background:var(--ok)} .dots i.low{background:var(--low)}
+  .qmeta{text-align:center;color:var(--muted);font-size:12.5px;letter-spacing:.03em;text-transform:uppercase;margin-bottom:6px}
+  .qtext{text-align:center;font-size:21px;font-weight:600;line-height:1.35;margin:0 auto 6px;max-width:460px;letter-spacing:-.01em}
+  .dialwrap{position:relative;margin:10px auto 0;max-width:420px;touch-action:none;user-select:none}
+  svg{display:block;width:100%;height:auto}
+  .readout{text-align:center;margin-top:-6px}
+  .bigpct{font-size:40px;font-weight:600;letter-spacing:-.02em}
+  .bigpct small{font-size:22px;color:var(--muted);font-weight:500}
+  .hint{color:var(--muted);font-size:13px;margin-top:2px;min-height:18px}
+  .slider{width:100%;max-width:420px;margin:14px auto 0;display:block}
+  input[type=range]{width:100%;accent-color:var(--accent);height:26px;cursor:pointer}
+  .btn{
+    display:block;width:100%;max-width:420px;margin:18px auto 0;padding:14px;
+    background:var(--accent);color:#fff;border:none;border-radius:12px;
+    font-size:16px;font-weight:600;cursor:pointer;transition:transform .08s,opacity .2s;
+  }
+  .btn:active{transform:scale(.985)}
+  .btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--line)}
+  .reveal{text-align:center;margin-top:4px}
+  .pts{font-size:34px;font-weight:600;color:var(--accent);letter-spacing:-.02em}
+  .reveal .truth{font-size:15px;color:var(--ink);margin-top:2px}
+  .reveal .src{font-size:12.5px;color:var(--muted);margin-top:4px}
+  .dartwrap{display:flex;justify-content:center;margin:4px auto 2px;max-width:360px}
+  #dartboard{width:100%;max-width:360px;height:auto;overflow:visible}
+  #dart,#arm{will-change:transform,opacity}
+  .resulttext{opacity:0;transition:opacity .35s ease}
+  .resulttext.show{opacity:1}
+  .darttier{font-size:16px;font-weight:600;letter-spacing:-.01em;margin-top:2px}
+  .total{text-align:center;color:var(--muted);font-size:13px;margin-top:16px}
+  .total b{color:var(--ink);font-weight:600}
+  /* intro + results */
+  .center{text-align:center}
+  .lede{font-size:16px;color:var(--muted);max-width:420px;margin:8px auto 0}
+  .score-big{font-size:52px;font-weight:600;letter-spacing:-.03em;margin:6px 0 0}
+  .score-big small{font-size:26px;color:var(--muted);font-weight:500}
+  .squares{font-size:26px;letter-spacing:4px;margin:14px 0 4px}
+  .countdown{color:var(--muted);font-size:13px;margin-top:14px}
+  .hidden{display:none}
+  .fade{animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @media (max-width:430px){ .qtext{font-size:19px} .bigpct{font-size:34px} }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><h1>Dialed<span class="dot">.</span></h1><span>daily</span></div>
+  <button class="theme-btn" id="theme" aria-label="Toggle light and dark mode">&#9790;</button>
+</header>
+<main>
+
+  <section id="intro" class="card center">
+    <p class="qmeta" id="introtag">guess where the world lands</p>
+    <h2 style="font-size:24px;font-weight:600;margin:4px 0 0;letter-spacing:-.01em">How close can you get?</h2>
+    <p class="lede">Six questions. Each has a real-world answer from 0&ndash;100%. Drag the dial to your guess &mdash; the closer you land, the more of 1,000 points you earn. Perfect day = 6,000.</p>
+    <button class="btn" id="start">Play today&rsquo;s puzzle</button>
+  </section>
+
+  <section id="game" class="card hidden">
+    <div class="dots" id="dots"></div>
+    <p class="qmeta" id="qmeta">Question 1 of 6</p>
+    <p class="qtext" id="qtext"></p>
+    <div class="dialwrap" id="dialwrap">
+      <svg id="dial" viewBox="0 0 400 212" role="img" aria-label="Guessing dial from 0 to 100 percent"></svg>
+    </div>
+    <div class="readout" id="readout">
+      <div class="bigpct" id="bigpct">50<small>%</small></div>
+      <div class="hint" id="hint">Drag the dial or use the slider</div>
+    </div>
+    <input type="range" class="slider" id="slider" min="0" max="100" value="50" step="1" aria-label="Your guess percentage">
+    <button class="btn" id="lock">Lock in guess</button>
+    <div class="reveal hidden" id="revealbox">
+      <div class="dartwrap"><svg id="dartboard" viewBox="0 0 360 260" aria-hidden="true"></svg></div>
+      <div class="resulttext" id="resulttext">
+        <div class="darttier" id="darttier"></div>
+        <div class="pts" id="pts">+0</div>
+        <div class="truth" id="truth"></div>
+        <div class="src" id="src"></div>
+        <button class="btn" id="next">Next</button>
+      </div>
+    </div>
+    <div class="total" id="running"></div>
+  </section>
+
+  <section id="results" class="card center hidden">
+    <p class="qmeta" id="resultno">today&rsquo;s result</p>
+    <div class="score-big"><span id="finalscore">0</span><small>/6,000</small></div>
+    <div class="squares" id="squares"></div>
+    <p class="lede" id="verdict" style="margin-top:8px"></p>
+    <button class="btn" id="copy">Copy results</button>
+    <p class="countdown" id="countdown"></p>
+  </section>
+
+</main>
+<script>
+(function(){
+  "use strict";
+  var CX=200, CY=190, R=158;
+
+  // --- sample puzzle (prototype). Real version loads the daily set from data. ---
+  var BANK=[{"q": "What percent of Earth's atmosphere is oxygen?", "a": 21, "cat": "Nature & Earth", "src": "20.9%"}, {"q": "What percent of Earth's atmosphere is nitrogen?", "a": 78, "cat": "Nature & Earth", "src": "78.1%"}, {"q": "What percent of Earth's surface is covered by water?", "a": 71, "cat": "Nature & Earth", "src": "~71%"}, {"q": "What percent of Earth's water is saltwater (oceans)?", "a": 97, "cat": "Nature & Earth", "src": "~97%"}, {"q": "What percent of Earth's water is freshwater?", "a": 3, "cat": "Nature & Earth", "src": "~2.5-3%"}, {"q": "What percent of Earth's freshwater is frozen in ice caps and glaciers?", "a": 69, "cat": "Nature & Earth", "src": "~68-69%"}, {"q": "What percent of Earth's land surface is desert?", "a": 33, "cat": "Nature & Earth", "src": "definition-dependent"}, {"q": "What percent of Earth's land is covered by forest?", "a": 31, "cat": "Nature & Earth", "src": "~31%"}, {"q": "What percent of seawater is dissolved salt (salinity)?", "a": 3.5, "cat": "Nature & Earth", "src": "~3.5%"}, {"q": "What percent of Earth's atmosphere is argon?", "a": 1, "cat": "Nature & Earth", "src": "0.93%"}, {"q": "What percent of Earth's crust is oxygen by mass?", "a": 46, "cat": "Nature & Earth", "src": "~46%"}, {"q": "What percent of Earth's crust is silicon by mass?", "a": 28, "cat": "Nature & Earth", "src": "~28%"}, {"q": "What percent of Earth's surface is the Pacific Ocean?", "a": 30, "cat": "Nature & Earth", "src": "~30%"}, {"q": "What percent of Earth's land area is Antarctica?", "a": 9, "cat": "Nature & Earth", "src": "~9%"}, {"q": "What percent of sunlight does fresh snow reflect (albedo)?", "a": 85, "cat": "Nature & Earth", "src": "~80-90%"}, {"q": "What percent of the adult human body is water?", "a": 60, "cat": "Human Body", "src": "~55-60%, varies"}, {"q": "What percent of human blood is plasma?", "a": 55, "cat": "Human Body", "src": "~55%"}, {"q": "What percent of body mass is the brain?", "a": 2, "cat": "Human Body", "src": "~2%"}, {"q": "What percent of the body's oxygen at rest does the brain use?", "a": 20, "cat": "Human Body", "src": "~20%"}, {"q": "What percent of the body's bones are in the hands and feet?", "a": 50, "cat": "Human Body", "src": "~106 of 206"}, {"q": "What percent of the body's bones are in the two feet?", "a": 25, "cat": "Human Body", "src": "52 of 206"}, {"q": "What percent of people are right-handed?", "a": 90, "cat": "Human Body", "src": "~90%"}, {"q": "What percent of DNA do humans share with chimpanzees?", "a": 99, "cat": "Human Body", "src": "~98.8%"}, {"q": "What percent of DNA do humans share with mice?", "a": 85, "cat": "Human Body", "src": "~85%"}, {"q": "What percent of the human genome codes for proteins?", "a": 2, "cat": "Human Body", "src": "~1-2%"}, {"q": "What percent of the human body is carbon by mass?", "a": 18, "cat": "Human Body", "src": "~18%"}, {"q": "What percent of the human body is oxygen by mass?", "a": 65, "cat": "Human Body", "src": "~65%"}, {"q": "What percent of a newborn baby's body is water?", "a": 75, "cat": "Human Body", "src": "~75%"}, {"q": "What percent of twin births are identical twins?", "a": 33, "cat": "Human Body", "src": "~1/3"}, {"q": "What percent of the world's people have blue eyes?", "a": 9, "cat": "Human Body", "src": "~8-10%"}, {"q": "What percent of the world's people have Rh-positive blood?", "a": 85, "cat": "Human Body", "src": "~85%"}, {"q": "What percent of all animal species are invertebrates?", "a": 97, "cat": "Animals & Biology", "src": "~97%"}, {"q": "What percent of described animal species are insects?", "a": 75, "cat": "Animals & Biology", "src": "~75-80%"}, {"q": "What percent of a jellyfish is water?", "a": 95, "cat": "Animals & Biology", "src": "~95%"}, {"q": "What percent of a whole chicken egg is water?", "a": 75, "cat": "Animals & Biology", "src": "~74%"}, {"q": "What percent of Earth's oxygen is produced by the ocean?", "a": 50, "cat": "Animals & Biology", "src": "at least 50%"}, {"q": "What percent of known plant species are flowering plants?", "a": 90, "cat": "Animals & Biology", "src": "~90%"}, {"q": "What percent of an octopus's neurons are in its arms?", "a": 66, "cat": "Animals & Biology", "src": "~2/3"}, {"q": "What percent of Earth's mammal biomass is livestock?", "a": 60, "cat": "Animals & Biology", "src": "~60%"}, {"q": "What percent of Earth's mammal biomass is humans?", "a": 34, "cat": "Animals & Biology", "src": "~34%"}, {"q": "What percent of Earth's mammal biomass is wild mammals?", "a": 4, "cat": "Animals & Biology", "src": "~4%"}, {"q": "What percent of a watermelon is water?", "a": 92, "cat": "Food & Drink", "src": "~92%"}, {"q": "What percent of a cucumber is water?", "a": 95, "cat": "Food & Drink", "src": "~95-96%"}, {"q": "What percent of an apple is water?", "a": 85, "cat": "Food & Drink", "src": "~85%"}, {"q": "What percent of a raw potato is water?", "a": 79, "cat": "Food & Drink", "src": "~79%"}, {"q": "What percent of a tomato is water?", "a": 94, "cat": "Food & Drink", "src": "~94%"}, {"q": "What percent of iceberg lettuce is water?", "a": 96, "cat": "Food & Drink", "src": "~96%"}, {"q": "What percent of cow's milk is water?", "a": 87, "cat": "Food & Drink", "src": "~87%"}, {"q": "What percent of a banana is water?", "a": 75, "cat": "Food & Drink", "src": "~75%"}, {"q": "What percent of honey is sugar?", "a": 82, "cat": "Food & Drink", "src": "~82%"}, {"q": "What percent of butter is fat?", "a": 80, "cat": "Food & Drink", "src": "~80%"}, {"q": "What percent of vinegar is acetic acid?", "a": 5, "cat": "Food & Drink", "src": "~4-7%"}, {"q": "What percent alcohol by volume is a typical beer?", "a": 5, "cat": "Food & Drink", "src": "~5%"}, {"q": "What percent of an orange is water?", "a": 87, "cat": "Food & Drink", "src": "~87%"}, {"q": "What percent of the Sun's mass is hydrogen?", "a": 73, "cat": "Astronomy & Space", "src": "~73%"}, {"q": "What percent of the Sun's mass is helium?", "a": 25, "cat": "Astronomy & Space", "src": "~25%"}, {"q": "What percent of the universe is dark energy?", "a": 68, "cat": "Astronomy & Space", "src": "~68%"}, {"q": "What percent of the universe is dark matter?", "a": 27, "cat": "Astronomy & Space", "src": "~27%"}, {"q": "What percent of the universe is ordinary matter?", "a": 5, "cat": "Astronomy & Space", "src": "~5%"}, {"q": "What percent of the solar system's mass is in the Sun?", "a": 99.8, "cat": "Astronomy & Space", "src": "~99.8%"}, {"q": "What percent of the Moon's surface can be seen from Earth over time?", "a": 59, "cat": "Astronomy & Space", "src": "~59% via libration"}, {"q": "Mars's surface gravity is what percent of Earth's?", "a": 38, "cat": "Astronomy & Space", "src": "~38%"}, {"q": "The Moon's surface gravity is what percent of Earth's?", "a": 17, "cat": "Astronomy & Space", "src": "~16.5%"}, {"q": "What percent pure is 24-karat gold?", "a": 100, "cat": "Chemistry & Materials", "src": "100%"}, {"q": "What percent gold is 18-karat gold?", "a": 75, "cat": "Chemistry & Materials", "src": "75%"}, {"q": "What percent gold is 14-karat gold?", "a": 58, "cat": "Chemistry & Materials", "src": "58.3%"}, {"q": "What percent of water is oxygen by mass?", "a": 89, "cat": "Chemistry & Materials", "src": "~89%"}, {"q": "What percent of water is hydrogen by mass?", "a": 11, "cat": "Chemistry & Materials", "src": "~11%"}, {"q": "What percent of table salt is sodium by mass?", "a": 39, "cat": "Chemistry & Materials", "src": "~39%"}, {"q": "What percent of table salt is chlorine by mass?", "a": 61, "cat": "Chemistry & Materials", "src": "~61%"}, {"q": "What is the minimum percent chromium in stainless steel?", "a": 11, "cat": "Chemistry & Materials", "src": "~10.5%"}, {"q": "What percent of Earth's atmosphere is carbon dioxide?", "a": 0.04, "cat": "Chemistry & Materials", "src": "~0.04%"}, {"q": "What is the chance of flipping heads on a fair coin (percent)?", "a": 50, "cat": "Math & Probability", "src": "50%"}, {"q": "What is the chance of rolling a 6 on a standard die (percent)?", "a": 17, "cat": "Math & Probability", "src": "16.7%"}, {"q": "A right angle is what percent of a full turn?", "a": 25, "cat": "Math & Probability", "src": "25%"}, {"q": "Drawing one card, what percent chance is it a heart?", "a": 25, "cat": "Math & Probability", "src": "25%"}, {"q": "Rolling two dice, what percent chance of getting a total of 7?", "a": 17, "cat": "Math & Probability", "src": "16.7%"}, {"q": "What percent of the US Senate is needed to convict in impeachment?", "a": 67, "cat": "Civics & Rules", "src": "two-thirds"}, {"q": "What percent of each chamber of Congress is needed to override a veto?", "a": 67, "cat": "Civics & Rules", "src": "two-thirds"}, {"q": "What percent of electoral votes is needed to win the US presidency?", "a": 50, "cat": "Civics & Rules", "src": "270 of 538"}, {"q": "What percent of US states must ratify a constitutional amendment?", "a": 75, "cat": "Civics & Rules", "src": "three-quarters (38 of 50)"}, {"q": "What percent of the world's population lives in Asia?", "a": 59, "cat": "World & Demographics", "src": "~59%"}, {"q": "What percent of the world's population lives in cities (urban)?", "a": 57, "cat": "World & Demographics", "src": "~57%"}, {"q": "What percent of the world's population is under age 15?", "a": 25, "cat": "World & Demographics", "src": "~25%"}, {"q": "What percent of the world's population is female?", "a": 50, "cat": "World & Demographics", "src": "~49.7%"}, {"q": "What percent of the world's population lives in China?", "a": 18, "cat": "World & Demographics", "src": "~17.5%"}, {"q": "What percent of the world's population lives in India?", "a": 18, "cat": "World & Demographics", "src": "~17.8%"}, {"q": "What percent of the world's population is Christian?", "a": 31, "cat": "World & Demographics", "src": "~31%"}, {"q": "What percent of the world's population is Muslim?", "a": 25, "cat": "World & Demographics", "src": "~25%"}, {"q": "What percent of the world's adults are literate?", "a": 87, "cat": "World & Demographics", "src": "~87%"}, {"q": "What percent of the world's population uses the internet?", "a": 66, "cat": "World & Demographics", "src": "~66%"}, {"q": "What percent of the world's land is used for agriculture?", "a": 38, "cat": "World & Demographics", "src": "~38%"}, {"q": "What percent of the US population is foreign-born?", "a": 14, "cat": "World & Demographics", "src": "~14%"}, {"q": "What percent of the world's people live in the Northern Hemisphere?", "a": 87, "cat": "World & Demographics", "src": "~87-90%"}, {"q": "What percent of the world's land area is Russia?", "a": 11, "cat": "World & Demographics", "src": "~11%"}, {"q": "What percent of websites are built on WordPress?", "a": 43, "cat": "Technology", "src": "~43%"}, {"q": "What percent of smartphones worldwide run Android?", "a": 70, "cat": "Technology", "src": "~70%"}, {"q": "What percent of global web traffic comes from mobile devices?", "a": 60, "cat": "Technology", "src": "~60%"}, {"q": "What percent of the global search market is Google?", "a": 90, "cat": "Technology", "src": "~90%"}, {"q": "What percent of all email is spam?", "a": 50, "cat": "Technology", "src": "wide range"}, {"q": "What percent of all plastic ever made has been recycled?", "a": 9, "cat": "Environment & Energy", "src": "~9%"}, {"q": "What percent of global electricity comes from fossil fuels?", "a": 60, "cat": "Environment & Energy", "src": "~60%"}, {"q": "What percent of global electricity comes from renewables?", "a": 30, "cat": "Environment & Energy", "src": "~30%"}, {"q": "What percent of the world's people speak English (native or second language)?", "a": 19, "cat": "Language & Culture", "src": "~17-20%"}, {"q": "What percent of the world's people are bilingual or multilingual?", "a": 43, "cat": "Language & Culture", "src": "~43%"}, {"q": "What percent of the world's population lives in Africa?", "a": 18, "cat": "Geography", "src": "~18%"}, {"q": "What percent of a raw carrot is water?", "a": 88, "cat": "Food & Drink", "src": "~88%"}, {"q": "What percent of spinach is water?", "a": 91, "cat": "Food & Drink", "src": "~91%"}, {"q": "What percent of white bread is water?", "a": 36, "cat": "Food & Drink", "src": "~36%"}, {"q": "What percent of the human body weight is the skeleton?", "a": 15, "cat": "Human Body", "src": "~15%"}, {"q": "What percent of adults worldwide can digest lactose as adults?", "a": 35, "cat": "Human Body", "src": "~1/3, varies by region"}, {"q": "What percent of air is water vapor (typical, variable)?", "a": 1, "cat": "Chemistry & Materials", "src": "0-4%, ~1% avg"}, {"q": "What percent of sunlight hitting Earth is reflected back to space (albedo)?", "a": 30, "cat": "Astronomy & Space", "src": "~30%"}, {"q": "What percent of the air you exhale is oxygen?", "a": 16, "cat": "Nature & Earth", "src": "~16%"}, {"q": "What percent of the air you exhale is carbon dioxide?", "a": 4, "cat": "Nature & Earth", "src": "~4%"}, {"q": "What percent of a human body's cells (by count) are actually microbes?", "a": 50, "cat": "Animals & Biology", "src": "~50%, debated"}, {"q": "What percent of a shrimp is water?", "a": 76, "cat": "Animals & Biology", "src": "~76%"}, {"q": "What percent of a boiled egg white is water?", "a": 88, "cat": "Food & Drink", "src": "~88%"}, {"q": "What percent of a grapefruit is water?", "a": 90, "cat": "Food & Drink", "src": "~90%"}, {"q": "What percent of a diamond is carbon?", "a": 100, "cat": "Chemistry & Materials", "src": "100%"}, {"q": "What percent copper is typical brass?", "a": 65, "cat": "Chemistry & Materials", "src": "~60-70%"}, {"q": "What percent of the time is the Moon lit by the Sun (any given moment)?", "a": 50, "cat": "Astronomy & Space", "src": "always half lit"}, {"q": "What percent of the Earth's atmosphere by mass is below 10 km altitude?", "a": 75, "cat": "Nature & Earth", "src": "~75%"}, {"q": "What percent of a human cell is water (by mass)?", "a": 70, "cat": "Human Body", "src": "~70%"}, {"q": "What percent of body heat is actually lost through the head?", "a": 10, "cat": "Human Body", "src": "~10%, myth-busting"}, {"q": "What percent of the world's population lives in the 10 largest countries?", "a": 60, "cat": "World & Demographics", "src": "~60%"}, {"q": "What percent of the world's population is Hindu?", "a": 15, "cat": "World & Demographics", "src": "~15%"}, {"q": "What percent of the world's population has no religious affiliation?", "a": 16, "cat": "World & Demographics", "src": "~16%"}, {"q": "What percent of the world's population owns a smartphone?", "a": 68, "cat": "Technology", "src": "~68%"}, {"q": "What percent of US adults use social media?", "a": 72, "cat": "Technology", "src": "~72%"}, {"q": "What percent of the US House is needed for a quorum?", "a": 50, "cat": "Civics & Rules", "src": "a majority"}, {"q": "What percent chance that two people in a room of 23 share a birthday?", "a": 50, "cat": "Math & Probability", "src": "~50%"}, {"q": "What percent of numbers from 1 to 100 are even?", "a": 50, "cat": "Math & Probability", "src": "50%"}, {"q": "What percent of a normal distribution falls within one standard deviation?", "a": 68, "cat": "Math & Probability", "src": "~68%"}, {"q": "What percent of a normal distribution falls within two standard deviations?", "a": 95, "cat": "Math & Probability", "src": "~95%"}, {"q": "What percent of a cloud (by volume) is actually water droplets?", "a": 1e-07, "cat": "Nature & Earth", "src": "nearly all air; essentially 0"}, {"q": "What percent of the world's volcanoes are in the Pacific Ring of Fire?", "a": 75, "cat": "Nature & Earth", "src": "~75%"}, {"q": "What percent of the world's freshwater is groundwater?", "a": 30, "cat": "Nature & Earth", "src": "~30%"}, {"q": "What percent of species that have ever lived are now extinct?", "a": 99, "cat": "Animals & Biology", "src": "~99%"}, {"q": "What percent of a human body is bacteria by cell count?", "a": 50, "cat": "Animals & Biology", "src": "~50%, debated"}, {"q": "What percent of a potato chip bag is typically air (slack fill)?", "a": 40, "cat": "Food & Drink", "src": "~40%, varies"}, {"q": "What percent of coffee by weight is water in a brewed cup?", "a": 98, "cat": "Food & Drink", "src": "~98-99%"}, {"q": "What percent of a human bone is mineral (vs organic/water)?", "a": 50, "cat": "Chemistry & Materials", "src": "~50-70% dry mineral"}, {"q": "What percent of the electromagnetic spectrum is visible light?", "a": 0.0035, "cat": "Astronomy & Space", "src": "tiny fraction"}, {"q": "Venus's surface gravity is what percent of Earth's?", "a": 90, "cat": "Astronomy & Space", "src": "~90%"}, {"q": "What percent of the world's population lives on less than the poverty line?", "a": 9, "cat": "World & Demographics", "src": "~9% extreme poverty"}, {"q": "What percent of the world's countries are in the United Nations (of ~195)?", "a": 99, "cat": "World & Demographics", "src": "193 members"}, {"q": "What percent of Canada's area is covered by forest?", "a": 38, "cat": "Geography", "src": "~38%"}, {"q": "What percent of the world's land is in Asia?", "a": 30, "cat": "Geography", "src": "~30%"}, {"q": "What percent of rainforest is the Amazon of the world's total?", "a": 50, "cat": "Nature & Earth", "src": "~50%+"}, {"q": "What percent of US adults use music streaming services (Spotify, Amazon Music, etc.) in a typical month?", "a": 56, "cat": "Survey \u00b7 Music (US)", "src": "YouGov US tracker, Dec 2026"}, {"q": "What percent of US adults listen to radio stations in a typical month?", "a": 44, "cat": "Survey \u00b7 Music (US)", "src": "YouGov US tracker, Dec 2026"}, {"q": "What percent of US adults watch music on online video platforms (YouTube, Vevo) in a typical month?", "a": 42, "cat": "Survey \u00b7 Music (US)", "src": "YouGov US tracker, Dec 2026"}, {"q": "What percent of US adults still listen to CDs in a typical month?", "a": 17, "cat": "Survey \u00b7 Music (US)", "src": "YouGov US tracker, Dec 2026"}, {"q": "What percent of US adults listen to vinyl records in a typical month?", "a": 8, "cat": "Survey \u00b7 Music (US)", "src": "YouGov US tracker, Dec 2026"}, {"q": "What percent of US adults digitally download music (iTunes, etc.) in a typical month?", "a": 13, "cat": "Survey \u00b7 Music (US)", "src": "YouGov US tracker, Dec 2026"}, {"q": "What percent of US adults say they did 30+ minutes of exercise 6 times in the past week?", "a": 25, "cat": "Survey \u00b7 Exercise (US)", "src": "YouGov US tracker, Dec 2026; wording-sensitive"}, {"q": "What percent of US adults say they did 30+ minutes of exercise 7 times in the past week?", "a": 23, "cat": "Survey \u00b7 Exercise (US)", "src": "YouGov US tracker, Dec 2026; wording-sensitive"}, {"q": "What percent of Americans sleep 5 hours or less on a typical night?", "a": 18, "cat": "Survey \u00b7 Sleep (global)", "src": "Global sleep survey; confirm source/date"}, {"q": "What percent of people in Denmark sleep exactly 7 hours on a typical night?", "a": 37, "cat": "Survey \u00b7 Sleep (global)", "src": "Global sleep survey; confirm source/date"}, {"q": "What percent of people in Hong Kong sleep exactly 6 hours on a typical night?", "a": 34, "cat": "Survey \u00b7 Sleep (global)", "src": "Global sleep survey; confirm source/date"}, {"q": "What percent of people in Indonesia sleep 5 hours or less on a typical night?", "a": 24, "cat": "Survey \u00b7 Sleep (global)", "src": "Global sleep survey; confirm source/date"}, {"q": "What percent of people in Spain sleep exactly 7 hours on a typical night?", "a": 38, "cat": "Survey \u00b7 Sleep (global)", "src": "Global sleep survey; confirm source/date"}, {"q": "What percent of Americans sleep exactly 8 hours on a typical night?", "a": 17, "cat": "Survey \u00b7 Sleep (global)", "src": "Global sleep survey; confirm source/date"}, {"q": "What percent of US adults say the rapper Tupac Shakur is dead?", "a": 72, "cat": "Survey \u00b7 Opinion (US)", "src": "YouGov, Aug 2026, 6,358 US adults"}, {"q": "What percent of US adults say Tupac Shakur is still alive?", "a": 4, "cat": "Survey \u00b7 Opinion (US)", "src": "YouGov, Aug 2026, 6,358 US adults"}, {"q": "What percent of US adults are not sure whether Tupac Shakur is alive or dead?", "a": 24, "cat": "Survey \u00b7 Opinion (US)", "src": "YouGov, Aug 2026, 6,358 US adults"}, {"q": "What percent of US adults say they are 'fairly likely' to pay attention to an ad on a billboard?", "a": 31, "cat": "Survey \u00b7 Advertising (US)", "src": "YouGov US tracker, Dec 2026"}, {"q": "What percent of US adults say they are 'not likely at all' to pay attention to an ad on a billboard?", "a": 24, "cat": "Survey \u00b7 Advertising (US)", "src": "YouGov US tracker, Dec 2026"}, {"q": "What percent of US adults are at least fairly likely to pay attention to a billboard ad?", "a": 38, "cat": "Survey \u00b7 Advertising (US)", "src": "YouGov US tracker, Dec 2026; very + fairly likely"}, {"q": "What percent of US adults think Warren Buffett was 'very important' in shaping American investing?", "a": 37, "cat": "Survey \u00b7 Opinion (US)", "src": "YouGov, Dec 2026, 6,407 US adults"}, {"q": "What percent of US adults are not sure how important Warren Buffett was in shaping American investing?", "a": 25, "cat": "Survey \u00b7 Opinion (US)", "src": "YouGov, Dec 2026, 6,407 US adults"}, {"q": "What percent of US adults think Warren Buffett was at least somewhat important in shaping American investing?", "a": 67, "cat": "Survey \u00b7 Opinion (US)", "src": "YouGov, Dec 2026, 6,407 US adults; very + somewhat"}, {"q": "Across the countries surveyed, on average what percent of adults sleep 7 or more hours on a typical night?", "a": 57, "cat": "Survey \u00b7 Sleep (global)", "src": "Unweighted avg of 17 markets in global sleep chart; confirm source/date"}, {"q": "Across the countries surveyed, on average what percent of adults sleep 8 or more hours on a typical night?", "a": 25, "cat": "Survey \u00b7 Sleep (global)", "src": "Unweighted avg of 17 markets; confirm source/date"}, {"q": "Across the countries surveyed, on average what percent of adults sleep 5 hours or less on a typical night?", "a": 15, "cat": "Survey \u00b7 Sleep (global)", "src": "Unweighted avg of 17 markets; confirm source/date"}, {"q": "What percent of adults in Denmark sleep 7 or more hours on a typical night?", "a": 67, "cat": "Survey \u00b7 Sleep (global)", "src": "Global sleep chart (top-ranked market); confirm source/date"}, {"q": "What percent of adults in the US sleep 7 or more hours on a typical night?", "a": 52, "cat": "Survey \u00b7 Sleep (global)", "src": "Global sleep chart; confirm source/date"}, {"q": "What percent of adults in Singapore sleep 7 or more hours on a typical night?", "a": 44, "cat": "Survey \u00b7 Sleep (global)", "src": "Global sleep chart (bottom-ranked market); confirm source/date"}, {"q": "What percent of US adults are unlikely to pay attention to a billboard ad (not very + not at all likely)?", "a": 52, "cat": "Survey \u00b7 Advertising (US)", "src": "YouGov US tracker, Dec 2026; not very (28) + not at all (24)"}, {"q": "Streaming is the single most common way US adults consume music. What percent use music streaming services in a typical month?", "a": 56, "cat": "Survey \u00b7 Music (US)", "src": "YouGov US tracker, Dec 2026; multi-select usage, not 'primary means'"}, {"q": "What percent of US adults consider themselves more of a 'dog person'?", "a": 49, "cat": "Survey \u00b7 Opinion (US)", "src": "YouGov, Dec 2020, 8,449 US adults"}, {"q": "What percent of US adults consider themselves more of a 'cat person'?", "a": 21, "cat": "Survey \u00b7 Opinion (US)", "src": "YouGov, Dec 2020, 8,449 US adults"}, {"q": "What percent of US adults have no preference between cats and dogs?", "a": 26, "cat": "Survey \u00b7 Opinion (US)", "src": "YouGov, Dec 2020, 8,449 US adults"}];
+  var ORDER=[128, 124, 131, 41, 51, 162, 134, 3, 69, 29, 75, 68, 20, 83, 6, 104, 152, 151, 37, 1, 47, 33, 163, 143, 154, 32, 102, 84, 90, 13, 4, 66, 178, 146, 94, 79, 0, 118, 139, 42, 98, 165, 97, 70, 177, 113, 169, 140, 72, 100, 171, 117, 183, 180, 35, 125, 28, 120, 122, 64, 55, 87, 25, 50, 121, 136, 110, 27, 81, 123, 173, 105, 45, 59, 2, 91, 49, 168, 115, 160, 39, 7, 86, 60, 148, 150, 8, 58, 155, 172, 133, 44, 88, 103, 40, 130, 71, 132, 85, 5, 106, 62, 19, 114, 96, 21, 53, 65, 135, 170, 77, 145, 158, 175, 43, 112, 63, 67, 182, 73, 10, 126, 99, 89, 164, 153, 159, 76, 92, 116, 119, 80, 109, 127, 52, 156, 16, 176, 95, 48, 26, 46, 78, 30, 138, 36, 167, 74, 34, 142, 11, 56, 179, 181, 157, 147, 161, 174, 57, 31, 144, 15, 108, 141, 23, 61, 17, 107, 111, 22, 9, 54, 129, 14, 149, 93, 24, 137, 18, 12, 166, 101, 38, 82];
+  function dayNumber(){var n=new Date();var t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate());var e=Date.UTC(2026,11,20);return Math.floor((t-e)/86400000);}
+  var DAY=dayNumber(), PUZZNO=DAY+1, STOREKEY="dialed-day-"+DAY;
+  var PUZZLE=[]; for(var _i=0;_i<6;_i++){ PUZZLE.push(BANK[ORDER[((DAY*6)+_i)%BANK.length]]); }
+
+  var idx=0, guess=50, locked=false, total=0, results=[];
+  var timerStart=0, timerRAF=null, timerFrac=0, DURATION=30000;
+  var $=function(id){return document.getElementById(id);};
+
+  // ---------- theme ----------
+  function store(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+  function load(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+  function setTheme(t){
+    document.documentElement.setAttribute("data-theme",t);
+    $("theme").innerHTML = t==="dark" ? "&#9728;" : "&#9790;";
+    store("dialed-theme",t);
+  }
+  setTheme(load("dialed-theme") || "light");
+  $("theme").addEventListener("click",function(){
+    setTheme(document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark");
+  });
+
+  // ---------- geometry ----------
+  function pt(v,rad){
+    var deg=180-1.8*v, a=deg*Math.PI/180;
+    return {x:CX+rad*Math.cos(a), y:CY-rad*Math.sin(a)};
+  }
+  function arc(v1,v2,rad){
+    var p1=pt(v1,rad), p2=pt(v2,rad);
+    return "M"+p1.x.toFixed(1)+","+p1.y.toFixed(1)+" A"+rad+","+rad+" 0 0 1 "+p2.x.toFixed(1)+","+p2.y.toFixed(1);
+  }
+  function clamp(v){return v<0?0:v>100?100:v;}
+  function timerArcD(f){ if(f<=0) return ""; var v=f*100; if(v>100)v=100; if(v<0.5)v=0.5; return arc(0,v,R); }
+  function timerColor(){ return (1-timerFrac)*30 <= 8 ? "#e24b4a" : "#ef9f27"; }
+
+  // ---------- scoring ----------
+  function scoreFor(err){var s=1000-err*err;return s<0?0:Math.round(s);}
+  function tier(s){return s>=800?"good":s>=400?"ok":"low";}
+  function dartTier(s){ return s>=950?"Bullseye!":s>=800?"Dialed in":s>=500?"Close":s>0?"Off the mark":"Missed"; }
+  function showDart(err, score, onDone){
+    var bx=255, by=80;
+    var rings=[[46,"#f0f0f0"],[36,"#f0997b"],[24,"#ef9f27"],[13,"#5dcaa5"],[6,"#1d9e75"]];
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var f=Math.min(err/32,1.3), landR=f*36; if(landR>42) landR=42;
+    var ang=Math.random()*6.2832;
+    var lx=bx+landR*Math.cos(ang), ly=by+landR*Math.sin(ang);
+    var s='';
+    s+='<defs>';
+    s+='<linearGradient id="bgG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2a47"/><stop offset="1" stop-color="#43628f"/></linearGradient>';
+    s+='<linearGradient id="redG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8369"/><stop offset="0.5" stop-color="#d81f1f"/><stop offset="1" stop-color="#8c1111"/></linearGradient>';
+    s+='<radialGradient id="redB" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="#ffa894"/><stop offset="0.55" stop-color="#d81f1f"/><stop offset="1" stop-color="#7c0f0f"/></radialGradient>';
+    s+='<clipPath id="vp"><rect x="0" y="0" width="360" height="260" rx="14"/></clipPath>';
+    s+='</defs>';
+    s+='<g clip-path="url(#vp)"><g id="scene" style="transform-box:view-box;transform-origin:0 0;">';
+    s+='<rect x="0" y="0" width="360" height="260" fill="url(#bgG)"/>';
+    s+='<polygon points="0,180 90,120 70,260 0,260" fill="#ffffff" opacity="0.03"/>';
+    s+='<polygon points="360,160 270,110 360,260" fill="#ffffff" opacity="0.03"/>';
+    s+='<g opacity="0.9"><rect x="300" y="168" width="22" height="60" fill="#c3ccd8"/><rect x="300" y="168" width="22" height="8" fill="#9aa6b6"/><rect x="324" y="150" width="26" height="78" fill="#d2dae4"/><rect x="324" y="150" width="26" height="9" fill="#a8b4c2"/><rect x="286" y="186" width="16" height="42" fill="#b4bdca"/></g>';
+    s+='<polygon points="150,34 166,44 156,60 140,52" fill="#e23b3b" opacity="0.9"/>';
+    s+='<polygon points="126,66 140,70 134,84 120,80" fill="#ec5a7f" opacity="0.85"/>';
+    s+='<polygon points="208,40 222,46 214,58" fill="#ec5a7f" opacity="0.8"/>';
+    rings.forEach(function(r){ s+='<circle cx="'+bx+'" cy="'+by+'" r="'+r[0]+'" fill="'+r[1]+'" stroke="#fff" stroke-width="1.5" stroke-opacity="0.55"/>'; });
+    s+='<circle cx="'+bx+'" cy="'+by+'" r="3" fill="#0f6e56"/>';
+    s+='<circle id="pulse" cx="'+lx+'" cy="'+ly+'" r="2" fill="none" stroke="#ffffff" stroke-width="3" opacity="0"/>';
+    s+='<polygon points="320,104 336,110 330,126 314,120" fill="#36c6d8" opacity="0.9"/>';
+    s+='<polygon points="300,40 316,44 310,58 296,54" fill="#ec5a7f" opacity="0.85"/>';
+    s+='<line x1="34" y1="256" x2="110" y2="180" stroke="url(#redG)" stroke-width="54" stroke-linecap="round"/>';
+    s+='<line x1="44" y1="248" x2="104" y2="190" stroke="#ffbdaf" stroke-width="10" stroke-linecap="round" opacity="0.45"/>';
+    s+='<ellipse cx="110" cy="180" rx="23" ry="19" fill="#141414"/>';
+    s+='<g id="arm"><line x1="110" y1="180" x2="176" y2="142" stroke="url(#redG)" stroke-width="38" stroke-linecap="round"/><line x1="118" y1="174" x2="170" y2="148" stroke="#ffbdaf" stroke-width="7" stroke-linecap="round" opacity="0.45"/><ellipse cx="176" cy="142" rx="14" ry="12" fill="#141414"/><circle cx="188" cy="136" r="17" fill="url(#redB)"/>';
+    if(!reduce){ s+='<animateTransform attributeName="transform" attributeType="XML" type="rotate" values="8 110 180;16 110 180;-22 110 180;-7 110 180" keyTimes="0;0.2;0.42;1" dur="1.25s" begin="indefinite" fill="freeze" calcMode="spline" keySplines="0.4 0 0.6 1;0.3 0 0.2 1;0.5 0 0.5 1"/>'; }
+    s+='</g>';
+    s+='<g id="dart" transform="translate(188,136) rotate(-34)"><polygon points="0,0 -6,-2.6 -6,2.6" fill="#d7dce2"/><line x1="-6" y1="0" x2="-22" y2="0" stroke="#9aa0a8" stroke-width="3.2" stroke-linecap="round"/><polygon points="-22,0 -33,-5 -28,0 -33,5" fill="#e23b3b"/></g>';
+    s+='</g></g>';
+    document.getElementById("dartboard").innerHTML=s;
+    var dart=document.getElementById("dart");
+    var finish=function(){
+      var pulse=document.getElementById("pulse");
+      if(pulse && pulse.animate && !reduce){ pulse.animate([{r:2,opacity:0.9},{r:13,opacity:0}],{duration:360,easing:'ease-out',fill:'forwards'}); }
+      if(onDone) onDone();
+    };
+    if(reduce || !dart.animate){
+      dart.setAttribute("transform","translate("+lx+","+ly+") rotate(-34) scale(0.5)");
+      setTimeout(finish, 60); return;
+    }
+    var arm=document.querySelector("#dartboard #arm animateTransform");
+    if(arm && arm.beginElement){ try{ arm.beginElement(); }catch(e){} }
+    var scene=document.getElementById("scene");
+    if(scene && scene.animate){
+      var Z=2.0, tx=(180-Z*bx), ty=(130-Z*by);
+      scene.animate([
+        {transform:'translate(0px,0px) scale(1)', offset:0},
+        {transform:'translate(0px,0px) scale(1)', offset:0.42, easing:'cubic-bezier(.4,.1,.2,1)'},
+        {transform:'translate('+tx+'px,'+ty+'px) scale('+Z+')', offset:1}
+      ],{duration:1250, fill:'forwards'});
+    }
+    var a=dart.animate([
+      {transform:'translate(188px,136px) rotate(-34deg) scale(1)', offset:0, easing:'ease-in-out'},
+      {transform:'translate(198px,146px) rotate(-26deg) scale(1)', offset:0.18, easing:'ease-in-out'},
+      {transform:'translate(194px,144px) rotate(-31deg) scale(1)', offset:0.3, easing:'ease-out'},
+      {transform:'translate(176px,118px) rotate(-38deg) scale(0.9)', offset:0.44, easing:'cubic-bezier(.3,.7,.4,1)'},
+      {transform:'translate('+lx+'px,'+ly+'px) rotate(-38deg) scale(0.5)', offset:1}
+    ],{duration:1250, fill:'forwards'});
+    a.onfinish=finish;
+  }
+
+  // ---------- render dial ----------
+  function band(v1,v2,color){
+    return '<path d="'+arc(clamp(v1),clamp(v2),R)+'" fill="none" stroke="'+color+'" stroke-width="14"/>';
+  }
+  function drawDial(){
+    var truth=PUZZLE[idx].a;
+    var s='';
+    // base track
+    s+='<path d="'+arc(0,100,R)+'" fill="none" stroke="var(--track)" stroke-width="14" stroke-linecap="round"/>';
+    if(!locked){
+      s+='<path id="timerArc" d="'+timerArcD(timerFrac)+'" fill="none" stroke="'+timerColor()+'" stroke-width="14" stroke-linecap="round"/>';
+    }
+    if(locked){
+      var g=getCSS('--good'), o=getCSS('--ok'), l=getCSS('--low');
+      s+=band(truth-32,truth-15,l)+band(truth-15,truth-5,o)+band(truth-5,truth+5,g)+band(truth+5,truth+15,o)+band(truth+15,truth+32,l);
+    }
+    // scale labels
+    [0,25,50,75,100].forEach(function(v){
+      var p=pt(v,R+22);
+      s+='<text x="'+p.x.toFixed(1)+'" y="'+(p.y+4).toFixed(1)+'" text-anchor="middle" font-size="12" fill="var(--muted)">'+v+'</text>';
+    });
+    // answer marker (revealed)
+    if(locked){
+      var inA=pt(truth,R-11), outA=pt(truth,R+11);
+      s+='<line x1="'+inA.x.toFixed(1)+'" y1="'+inA.y.toFixed(1)+'" x2="'+outA.x.toFixed(1)+'" y2="'+outA.y.toFixed(1)+'" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>';
+    }
+    // needle (player guess)
+    var tip=pt(guess,R-6);
+    s+='<line x1="'+CX+'" y1="'+CY+'" x2="'+tip.x.toFixed(1)+'" y2="'+tip.y.toFixed(1)+'" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round"/>';
+    s+='<circle cx="'+CX+'" cy="'+CY+'" r="7" fill="var(--accent)"/>';
+    $("dial").innerHTML=s;
+  }
+  function getCSS(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+
+  function setGuess(v){
+    guess=clamp(Math.round(v));
+    $("slider").value=guess;
+    $("bigpct").innerHTML=guess+'<small>%</small>';
+    drawDial();
+  }
+
+  // ---------- pointer on dial ----------
+  var svg=$("dial"), dragging=false;
+  function evtVal(e){
+    var p=svg.createSVGPoint(); p.x=e.clientX; p.y=e.clientY;
+    var m=svg.getScreenCTM(); if(!m) return guess;
+    var loc=p.matrixTransform(m.inverse());
+    var dx=loc.x-CX, dy=loc.y-CY;
+    var deg=Math.atan2(-dy,dx)*180/Math.PI;
+    if(deg<0) deg = (loc.x<CX)?180:0;
+    if(deg>180) deg=180;
+    return (180-deg)/1.8;
+  }
+  function down(e){ if(locked)return; dragging=true; svg.setPointerCapture&&svg.setPointerCapture(e.pointerId); setGuess(evtVal(e)); e.preventDefault(); }
+  function move(e){ if(!dragging||locked)return; setGuess(evtVal(e)); e.preventDefault(); }
+  function up(e){ dragging=false; }
+  svg.addEventListener("pointerdown",down);
+  svg.addEventListener("pointermove",move);
+  svg.addEventListener("pointerup",up);
+  svg.addEventListener("pointercancel",up);
+  $("slider").addEventListener("input",function(){ if(!locked) setGuess(+this.value); });
+
+  // ---------- timer ----------
+  function updateTimer(){
+    var el=document.getElementById("timerArc");
+    if(el){ el.setAttribute("d", timerArcD(timerFrac)); el.setAttribute("stroke", timerColor()); }
+    if(!locked){
+      var rem=Math.max(0,Math.ceil((1-timerFrac)*30));
+      $("hint").innerHTML='<span style="color:'+(rem<=10?"var(--low)":"var(--muted)")+'">'+rem+'s left</span> &middot; drag the dial or use the slider';
+    }
+  }
+  function tick(){
+    if(locked) return;
+    timerFrac=(Date.now()-timerStart)/DURATION;
+    if(timerFrac>=1){ timerFrac=1; updateTimer(); finishQuestion(true); return; }
+    updateTimer();
+    timerRAF=requestAnimationFrame(tick);
+  }
+  function startTimer(){ stopTimer(); timerStart=Date.now(); timerFrac=0; timerRAF=requestAnimationFrame(tick); }
+  function stopTimer(){ if(timerRAF) cancelAnimationFrame(timerRAF); timerRAF=null; }
+
+  // ---------- flow ----------
+  function renderDots(){
+    var s='';
+    for(var i=0;i<6;i++){
+      var cls = i<results.length ? results[i].tier : (i===idx?'cur':'');
+      s+='<i class="'+cls+'"></i>';
+    }
+    $("dots").innerHTML=s;
+  }
+  function loadQ(){
+    locked=false;
+    $("revealbox").classList.add("hidden");
+    $("lock").classList.remove("hidden");
+    $("dialwrap").classList.remove("hidden");
+    $("readout").classList.remove("hidden");
+    $("slider").classList.remove("hidden");
+    $("slider").disabled=false;
+    $("hint").textContent="Drag the dial or use the slider";
+    $("qmeta").textContent="Question "+(idx+1)+" of 6 \u2014 "+PUZZLE[idx].cat;
+    $("qtext").textContent=PUZZLE[idx].q;
+    $("running").innerHTML = total>0 ? 'Running total: <b>'+total.toLocaleString()+'</b> / 6,000' : '';
+    setGuess(50);
+    renderDots();
+    startTimer();
+  }
+  function finishQuestion(timedOut){
+    if(locked)return;
+    locked=true; dragging=false; stopTimer();
+    $("slider").disabled=true;
+    $("lock").classList.add("hidden");
+    $("dialwrap").classList.add("hidden");
+    $("readout").classList.add("hidden");
+    $("slider").classList.add("hidden");
+    var truth=PUZZLE[idx].a, err=Math.abs(guess-truth);
+    var s = timedOut ? 0 : scoreFor(err);
+    total+=s; results.push({tier:tier(s),score:s});
+    var tierTxt=dartTier(s);
+    var ptsTxt = timedOut ? "Time\u2019s up \u00b7 +0 pts" : "+"+s.toLocaleString()+" pts";
+    var truthHTML = timedOut
+      ? "Answer: <b>"+truth+"%</b> &nbsp;&middot;&nbsp; you ran out of time"
+      : "Answer: <b>"+truth+"%</b> &nbsp;&middot;&nbsp; you were off by "+err;
+    $("src").textContent=PUZZLE[idx].src;
+    $("hint").textContent="";
+    $("next").textContent = idx===5 ? "See results" : "Next question";
+    $("resulttext").classList.remove("show");
+    $("revealbox").classList.remove("hidden");
+    $("revealbox").classList.add("fade");
+    showDart(timedOut?40:err, s, function(){
+      $("darttier").textContent=tierTxt;
+      $("pts").textContent=ptsTxt;
+      $("truth").innerHTML=truthHTML;
+      $("resulttext").classList.add("show");
+    });
+    $("running").innerHTML='Running total: <b>'+total.toLocaleString()+'</b> / 6,000';
+    renderDots();
+  }
+  $("lock").addEventListener("click",function(){ finishQuestion(false); });
+  $("next").addEventListener("click",function(){
+    if(idx<5){ idx++; loadQ(); }
+    else{ showResults(); }
+  });
+
+  function showResults(fromSaved){
+    $("intro").classList.add("hidden");
+    $("game").classList.add("hidden");
+    $("results").classList.remove("hidden");
+    $("results").classList.add("fade");
+    $("resultno").textContent="Dialed #"+PUZZNO;
+    $("finalscore").textContent=total.toLocaleString();
+    var sq={good:"\uD83D\uDFE9",ok:"\uD83D\uDFE8",low:"\uD83D\uDFE7"};
+    $("squares").textContent=results.map(function(r){return sq[r.tier];}).join("");
+    var pct=total/6000;
+    var v = pct>=.85?"Dialed in. Elite calibration.":pct>=.6?"Strong read on the world.":pct>=.35?"Not bad &mdash; come back tomorrow.":"The world is weirder than it looks.";
+    $("verdict").innerHTML=v;
+    if(!fromSaved){ try{localStorage.setItem(STOREKEY, JSON.stringify({total:total,results:results}));}catch(e){} }
+    startCountdown();
+  }
+  $("copy").addEventListener("click",function(){
+    var sq={good:"\uD83D\uDFE9",ok:"\uD83D\uDFE8",low:"\uD83D\uDFE7"};
+    var txt="Dialed #"+PUZZNO+" \u2014 "+total.toLocaleString()+"/6,000\n"+results.map(function(r){return sq[r.tier];}).join("")+"\n"+location.host;
+    var done=function(){ $("copy").textContent="Copied!"; setTimeout(function(){$("copy").textContent="Copy results";},1500); };
+    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(done,done); }
+    else{ var t=document.createElement("textarea");t.value=txt;document.body.appendChild(t);t.select();try{document.execCommand("copy");}catch(e){}document.body.removeChild(t);done(); }
+  });
+
+  var cdTimer=null;
+  function startCountdown(){
+    if(cdTimer)clearInterval(cdTimer);
+    function tick(){
+      var now=new Date(), end=new Date(now); end.setHours(24,0,0,0);
+      var d=end-now, h=Math.floor(d/3.6e6), m=Math.floor(d%3.6e6/6e4), s=Math.floor(d%6e4/1e3);
+      $("countdown").textContent="Next puzzle in "+h+"h "+m+"m "+s+"s";
+    }
+    tick(); cdTimer=setInterval(tick,1000);
+  }
+
+  $("start").addEventListener("click",function(){
+    $("intro").classList.add("hidden");
+    $("game").classList.remove("hidden");
+    $("game").classList.add("fade");
+    loadQ();
+  });
+
+  $("introtag").textContent="Dialed #"+PUZZNO+" \u00b7 guess where the world lands";
+  (function(){ var s=load(STOREKEY); if(s){ try{ var o=JSON.parse(s); total=o.total; results=o.results||[]; showResults(true); }catch(e){} } })();
+  drawDial();
+})();
+</script>
+</body>
+</html>
